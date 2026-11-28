@@ -20,7 +20,19 @@ const LAST_KEY = 'pos_trial_ping';
 const MIN_GAP_MS = 5 * 60 * 1000;
 const REFRESH_MS = 60 * 60 * 1000;
 
+/**
+ * A copy of the program running for development or an automated test (a local address, or a
+ * browser driven by a test tool) must not show up on the admin page as a shop trying it.
+ */
+export function isTestRun(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return true;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '[::1]' || host === '::1' || /^127\./.test(host);
+}
+
 export async function reportUsage(info: TrialInfo): Promise<void> {
+  if (isTestRun()) return;
   const server = licenseServerUrl();
   // nothing to report until the visitor has at least picked the kind of shop
   if (!info.businessType) return;
