@@ -596,7 +596,7 @@ export function FirebaseSyncTab({
                 <div className="p-3 bg-emerald-50/50 rounded-xl space-y-2 border border-emerald-100/50">
                   <div className="flex items-center gap-2 justify-end">
                     <div className="text-right">
-                      <span className="font-bold text-slate-800 text-xs block">{fbUser.displayName || (isAr ? 'حساب مجهول/تجريبي' : 'Sandbox User')}</span>
+                      <span className="font-bold text-slate-800 text-xs block">{fbUser.displayName || (fbUser.isAnonymous ? (isAr ? 'حساب مجهول/تجريبي' : 'Sandbox User') : (isAr ? 'حساب المحل بالإيميل' : 'Shop email account'))}</span>
                       <span className="font-mono text-[9px] text-[#1D9E75] block truncate max-w-[170px]">{fbUser.email || 'anonymous_sandbox@pos.db'}</span>
                     </div>
                     {fbUser.photoURL ? (

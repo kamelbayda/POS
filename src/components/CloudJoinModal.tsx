@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
+import { sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
 import { Cloud, X } from 'lucide-react';
 import { auth, googleProvider } from '../firebase';
 
@@ -20,11 +20,12 @@ export function CloudJoinModal({ lang, onBeforeSignIn, onClose }: CloudJoinModal
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
 
   const fail = (err: unknown) => {
     const code = (err as { code?: string })?.code || '';
     setError(code.includes('invalid') || code.includes('wrong-password') || code.includes('user-not-found')
-      ? (ar ? 'الإيميل أو كلمة سر السحاب غلط.' : 'Wrong cloud email or password.')
+      ? (ar ? 'الإيميل أو كلمة سر السحاب غلط. إذا نسيتها اكبس "نسيت كلمة السر؟".' : 'Wrong cloud email or password. Forgot it? Tap "Forgot password?".')
       : (ar ? 'ما زبط الدخول. تأكد من الإنترنت وجرّب كمان مرة.' : 'Sign-in failed. Check the internet connection and try again.'));
   };
 
@@ -37,6 +38,26 @@ export function CloudJoinModal({ lang, onBeforeSignIn, onClose }: CloudJoinModal
       await signInWithEmailAndPassword(auth, email.trim(), password);
       onClose();
     } catch (err) { fail(err); } finally { setBusy(false); }
+  };
+
+  /** Emails a link to set a new cloud password (Firebase sends it). */
+  const resetPassword = async () => {
+    setError('');
+    setNotice('');
+    const addr = email.trim().toLowerCase();
+    if (!addr) { setError(ar ? 'اكتب الإيميل أول، وبعدين اكبس "نسيت كلمة السر".' : 'Type the email first, then tap "Forgot password".'); return; }
+    setBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, addr);
+      setNotice(ar
+        ? `بعتنا رابط لتغيير كلمة سر السحاب على ${addr}. افتح الإيميل (شوف كمان بالـ Spam)، حط كلمة سر جديدة، وارجع فوت فيها هون.`
+        : `We sent a link to set a new cloud password to ${addr}. Open it (check spam too), set a new password and sign in here with it.`);
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      setError(code.includes('invalid-email')
+        ? (ar ? 'الإيميل مش مكتوب صح.' : 'That email address is not valid.')
+        : (ar ? 'ما زبط بعت الرابط. تأكد من الإنترنت وجرّب كمان مرة.' : 'Could not send the link. Check the internet connection and try again.'));
+    } finally { setBusy(false); }
   };
 
   const withGoogle = async () => {
@@ -61,8 +82,18 @@ export function CloudJoinModal({ lang, onBeforeSignIn, onClose }: CloudJoinModal
           ? 'فوت بحساب مزامنة السحاب تبع المحل (نفس الحساب يلي على الأجهزة التانية). بعد التنزيل بتفوت عالبرنامج بإيميلك وكلمة سرّك.'
           : 'Sign in with the shop\'s cloud sync account (the same one as on the other devices). After the download, sign in to the app with your email and password.'}</p>
         {error && <div className="bg-rose-50 border border-rose-100 text-rose-600 text-sm p-3 rounded-xl">{error}</div>}
+        {notice && <div className="bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm p-3 rounded-xl" id="cloud-join-reset-sent">{notice}</div>}
         <input id="cloud-join-email" type="email" dir="ltr" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@email.com" className={input} required />
         <input id="cloud-join-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={ar ? 'كلمة سر حساب السحاب' : 'Cloud account password'} className={input} required />
+        <div className="flex items-start justify-between gap-3 text-[11px]">
+          <span className="text-slate-500">{ar
+            ? 'كلمة سر السحاب هي يلي حطّيتها لما شغّلت المزامنة، مش كلمة سر الدخول عالبرنامج.'
+            : 'This is the password set when cloud sync was turned on, not the app sign-in password.'}</span>
+          <button type="button" id="cloud-join-forgot" onClick={resetPassword} disabled={busy}
+            className="shrink-0 font-bold text-sky-700 hover:underline cursor-pointer">
+            {ar ? 'نسيت كلمة السر؟' : 'Forgot password?'}
+          </button>
+        </div>
         <button type="submit" disabled={busy} className="w-full bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-bold py-3 rounded-xl cursor-pointer">
           {busy ? (ar ? 'جارٍ الدخول…' : 'Signing in…') : (ar ? 'دخول وتنزيل البيانات' : 'Sign in and download')}
         </button>
