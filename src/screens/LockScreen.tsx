@@ -106,16 +106,17 @@ export function LockScreen({
 
   return (
     <div 
-      className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 relative overflow-hidden font-sans select-none"
+      className="h-screen h-[100dvh] bg-slate-950 text-white flex items-start justify-center p-3 sm:p-4 relative overflow-x-hidden overflow-y-auto font-sans select-none"
       id="lock-screen-container"
     >
       {/* Glowing backdrop ambient orbs */}
       <div className="absolute top-1/4 -left-1/4 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl opacity-30" />
       <div className="absolute bottom-1/4 -right-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl opacity-30" />
 
-      <div className="w-full max-w-4xl bg-slate-900/60 border border-white/5 rounded-[32px] shadow-2xl backdrop-blur-xl overflow-hidden relative z-10 grid grid-cols-1 md:grid-cols-12 animate-fade-in">
+      {/* my-auto: centred when it fits, scrolls from the top when the screen is shorter (small phones) */}
+      <div className="w-full max-w-4xl my-auto bg-slate-900/60 border border-white/5 rounded-[32px] shadow-2xl backdrop-blur-xl overflow-hidden relative z-10 grid grid-cols-1 md:grid-cols-12 animate-fade-in">
         {/* LEFT COLUMN: Date, Ticking Clock, Active cashier profile details, and Shift metrics */}
-        <div className="md:col-span-12 lg:col-span-5 bg-gradient-to-b from-slate-900/40 to-slate-950/40 p-8 border-b lg:border-b-0 lg:border-l border-white/5 flex flex-col justify-between gap-8 text-right">
+        <div className="hidden md:flex md:col-span-12 lg:col-span-5 bg-gradient-to-b from-slate-900/40 to-slate-950/40 p-8 border-b lg:border-b-0 lg:border-l border-white/5 flex-col justify-between gap-8 text-right">
 
           {/* Live Ticking Clock segment */}
           <LockScreenClock lang={lang} />
@@ -191,7 +192,15 @@ export function LockScreen({
         </div>
 
         {/* RIGHT COLUMN: Keypad passcode dialer */}
-        <div className="md:col-span-12 lg:col-span-7 p-8 flex flex-col justify-center items-center text-center">
+        <div className="md:col-span-12 lg:col-span-7 p-5 sm:p-8 flex flex-col justify-center items-center text-center">
+
+          {/* Phones: the clock and shift figures are left out so the keypad fits; who is signed in stays */}
+          <div className="md:hidden flex items-center justify-center gap-2 mb-3 text-sm" id="lock-phone-user">
+            <span className="font-black text-white">{currentUser.name}</span>
+            <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${currentUser.role === 'admin' ? 'bg-amber-400/20 text-amber-400 border border-amber-400/30' : 'bg-emerald-400/20 text-emerald-400 border border-emerald-400/30'}`}>
+              {currentUser.role === 'admin' ? (lang === 'ar' ? 'المدير العام' : 'Admin') : (lang === 'ar' ? 'كاشير مبيعات' : 'Cashier')}
+            </span>
+          </div>
 
           {/* Icon lock header block */}
           <motion.div 
