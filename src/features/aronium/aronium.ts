@@ -253,12 +253,15 @@ export function planAroniumImport(
     const n = normName(p.name);
     if (!byName.has(n)) byName.set(n, p);
   }
+  const byId = new Map(current.products.map(p => [p.id, p]));
   const replaced = new Set<string>();
   const productIdMap = new Map<number, string>();
   const imported: Product[] = [];
   for (const a of snap.products) {
-    let match: Product | undefined;
-    for (const b of a.barcodes) { const m = byBarcode.get(b); if (m && !replaced.has(m.id)) { match = m; break; } }
+    // a product brought in by an earlier import is itself, whatever barcodes it shares with others
+    let match: Product | undefined = byId.get(`ar-p-${a.id}`);
+    if (match && replaced.has(match.id)) match = undefined;
+    if (!match) for (const b of a.barcodes) { const m = byBarcode.get(b); if (m && !replaced.has(m.id)) { match = m; break; } }
     if (!match) { const m = byName.get(normName(a.name)); if (m && !replaced.has(m.id)) match = m; }
     const id = match ? match.id : `ar-p-${a.id}`;
     if (match) replaced.add(match.id);
