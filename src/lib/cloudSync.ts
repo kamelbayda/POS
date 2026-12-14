@@ -40,6 +40,8 @@ export const SYNCED_COLLECTIONS: SyncedCollection[] = [
   { name: 'tradeIns', storageKey: 'pos_tradeins' },
   { name: 'topupWallets', storageKey: 'pos_topup_wallets', counters: ['balance'] },
   { name: 'installments', storageKey: 'pos_installments' },
+  // daily totals imported from the previous program, one record per month
+  { name: 'salesArchive', storageKey: 'pos_sales_archive' },
 ];
 
 /** Settings that belong to one machine (its printers and cash drawer), never synced. */

@@ -1,6 +1,6 @@
 import type { LicenseState } from '../../hooks/useLicense';
 import React, { useState } from 'react';
-import { Archive, Briefcase, MonitorSmartphone, Copy, Database, ExternalLink, Key, KeyRound, Printer, Receipt, Save, Settings, Trash2, TrendingUp } from 'lucide-react';
+import { Archive, Briefcase, DatabaseZap, MonitorSmartphone, Copy, Database, ExternalLink, Key, KeyRound, Printer, Receipt, Save, Settings, Trash2, TrendingUp } from 'lucide-react';
 import { Invoice, PrinterConfig, SystemSettings } from '../../types';
 import * as storage from '../../lib/storage';
 import { printElementViaIFrame } from '../../lib/print';
@@ -31,6 +31,8 @@ interface SettingsTabProps {
   onRecalculatePrices: () => void;
   /** The screen and account controls (moved out of the top header). */
   displayPanel: React.ReactNode;
+  /** Supermarkets: "Move from Aronium" (another program's data). */
+  importPanel?: React.ReactNode;
   /** Phone shops: no "Screen & account" tab; the sizes box stays in the general settings. */
   classicSizes?: React.ReactNode;
   printerHardware: ReturnType<typeof usePrinterHardware>;
@@ -67,6 +69,7 @@ export function SettingsTab({
   onRecalculatePrices,
   displayPanel,
   classicSizes,
+  importPanel,
   printerHardware,
   spooler,
   license,
@@ -80,7 +83,7 @@ export function SettingsTab({
   const { contactName, setContactName, contactPhone, setContactPhone, contactEmail, setContactEmail, contactShop, setContactShop, contactMessage, setContactMessage } = contactForm;
   const { onWipeSales, onWipeProducts, onWipeAll } = dataWipe;
 
-  const [settingsSubTab, setSettingsSubTab] = useState<'general' | 'business' | 'printers' | 'display'>('general');
+  const [settingsSubTab, setSettingsSubTab] = useState<'general' | 'business' | 'printers' | 'display' | 'import'>('general');
   // --- LOCAL CREATION STATES FOR NEW PRINTERS ---
   const [newPrinterName, setNewPrinterName] = useState<string>('');
   const [newPrinterConn, setNewPrinterConn] = useState<'USB' | 'Network' | 'Serial' | 'Bluetooth'>('USB');
@@ -290,10 +293,25 @@ export function SettingsTab({
           <MonitorSmartphone className="w-4 h-4" />
           <span>{lang === 'ar' ? 'الشاشة والحساب' : 'Screen & account'}</span>
         </button>}
+        {importPanel && <button
+          type="button"
+          id="btn-settings-subtab-import"
+          onClick={() => setSettingsSubTab('import')}
+          className={`px-4 py-2 text-xs font-extrabold rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
+            settingsSubTab === 'import'
+              ? 'bg-[#1D9E75]/10 text-[#1D9E75] border-b-2 border-[#1D9E75]'
+              : 'text-slate-500 hover:bg-slate-100'
+          }`}
+        >
+          <DatabaseZap className="w-4 h-4" />
+          <span>{lang === 'ar' ? 'نقل من Aronium' : 'Move from Aronium'}</span>
+        </button>}
       </div>
 
       {settingsSubTab === 'display' ? (
         displayPanel
+      ) : settingsSubTab === 'import' ? (
+        importPanel
       ) : settingsSubTab === 'general' ? (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs w-full text-right">
           <h3 className="font-bold text-slate-800 text-lg pb-3 border-b border-slate-100 mb-5 flex items-center gap-2 justify-end">
