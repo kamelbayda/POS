@@ -37,6 +37,7 @@ export interface Product {
   trackSerial?: boolean;
   serialNumbers?: string[]; // IMEIs in stock, one per unit
   warrantyMonths?: number; // warranty given with each unit sold
+  lastSoldAt?: string; // YYYY-MM-DD: last sale recorded in the program the shop moved from (Aronium)
 }
 
 export interface Category {
@@ -407,4 +408,22 @@ export interface CartSession {
   selectedCustomerId: string;
   voidedCartItemIds?: string[];
   noteInput?: string;
+}
+
+/**
+ * Sales history brought from the program the shop moved from, one record per month: daily totals
+ * only (tens of thousands of old receipts would slow the tablet down). Shown in the reports.
+ */
+export interface SalesArchiveMonth {
+  id: string; // YYYY-MM
+  source: 'aronium';
+  days: Array<{
+    date: string; // YYYY-MM-DD
+    invoices: number;
+    salesLBP: number;
+    salesUSD: number;
+    costUSD: number;
+    refundsUSD: number;
+    refundsLBP?: number;
+  }>;
 }

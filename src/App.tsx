@@ -75,7 +75,10 @@ import {
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { motion, AnimatePresence } from 'motion/react';
-import { Product, Category, Invoice, User as UserType, SystemSettings, PrinterConfig, CartItem, StockCountItem, ReturnRecord, WasteRecord, Promotion, Customer, ExpenseRecord, PurchaseItem, PurchaseInvoice, Supplier, CartSession, RepairTicket, TradeIn, TopupWallet, InstallmentPlan } from './types';
+import { Product, Category, Invoice, User as UserType, SystemSettings, PrinterConfig, CartItem, StockCountItem, ReturnRecord, WasteRecord, Promotion, Customer, ExpenseRecord, PurchaseItem, PurchaseInvoice, Supplier, CartSession, RepairTicket, TradeIn, TopupWallet, InstallmentPlan, SalesArchiveMonth } from './types';
+import { AroniumImportPanel } from './features/aronium/AroniumImportPanel';
+import type { AroniumPlan } from './features/aronium/aronium';
+import { SalesArchivePanel } from './features/aronium/SalesArchivePanel';
 import { DEFAULT_CATEGORIES, DEFAULT_SETTINGS, DEFAULT_USERS, getSeededProducts, getSeededInvoices, DEFAULT_CUSTOMERS, DEFAULT_SUPPLIERS, DEFAULT_PROMOTIONS, DEFAULT_EXPENSES } from './mockData';
 import { CustomersTab } from './features/customers/CustomersTab';
 import { SuppliersTab } from './features/suppliers/SuppliersTab';
@@ -388,7 +391,9 @@ export default function App() {
       const diffDays = Math.ceil((expiryTime - today) / DAY);
       const isNearExpiry = !noExpiry && !isExpired && diffDays <= settings.expiryAlertDays;
 
-      const last = lastSold.get(p.id);
+      const fromHere = lastSold.get(p.id);
+      // a sale recorded in the previous program (Aronium) counts when it is more recent
+      const last = p.lastSoldAt && (!fromHere || p.lastSoldAt > fromHere.date) ? { date: p.lastSoldAt } : fromHere;
       const lastSoldDate: string | null = last ? last.date : null;
       const daysSinceLastSale: number | null = last ? Math.floor((today - new Date(last.date).getTime()) / DAY) : null;
       const isStagnant = daysSinceLastSale === null || daysSinceLastSale >= stagnantDaysThreshold;
@@ -465,6 +470,12 @@ export default function App() {
   const setTradeIns = (rows: TradeIn[]) => {
     setTradeInsState(rows);
     storage.setJSON('pos_tradeins', rows);
+  };
+  // Daily sales totals brought from the previous program (Aronium), one record per month
+  const [salesArchive, setSalesArchiveState] = useState<SalesArchiveMonth[]>(() => storage.getJSON<SalesArchiveMonth[]>('pos_sales_archive', []));
+  const setSalesArchive = (rows: SalesArchiveMonth[]) => {
+    setSalesArchiveState(rows);
+    storage.setJSON('pos_sales_archive', rows);
   };
   const [repairs, setRepairsState] = useState<RepairTicket[]>(() => storage.getJSON<RepairTicket[]>('pos_repairs', []));
   const setRepairs = (rows: RepairTicket[]) => {
@@ -568,6 +579,7 @@ export default function App() {
       expenses: { items: expenses, set: setExpenses },
       purchaseInvoices: { items: purchaseInvoices, set: setPurchaseInvoices },
       repairs: { items: repairs, set: setRepairs },
+      salesArchive: { items: salesArchive, set: setSalesArchive },
       tradeIns: { items: tradeIns, set: setTradeIns },
       topupWallets: { items: topupWallets, set: setTopupWallets },
       installments: { items: installments, set: setInstallments },
@@ -1015,6 +1027,30 @@ export default function App() {
       }}
       onSwitchShop={() => { handleLogout(); setShowShopSwitcher(true); }}
       handleLogout={handleLogout}
+      showToast={showToast}
+    />
+  );
+
+  // Settings > "Move from Aronium": saves every list the import produced
+  const applyAroniumImport = (plan: AroniumPlan) => {
+    setCategories(plan.categories); storage.setJSON('pos_categories', plan.categories);
+    setProducts(plan.products); storage.setJSON('pos_products', plan.products);
+    setCustomers(plan.customers); storage.setJSON('pos_customers', plan.customers);
+    setSuppliers(plan.suppliers); storage.setJSON('pos_suppliers', plan.suppliers);
+    const nextInvoices = [...invoices, ...plan.invoices].sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+    setInvoices(nextInvoices); storage.setJSON('pos_invoices', nextInvoices);
+    const nextPurchases = [...purchaseInvoices, ...plan.purchases].sort((a, b) => b.date.localeCompare(a.date));
+    setPurchaseInvoices(nextPurchases); storage.setJSON('pos_purchases', nextPurchases);
+    const byMonth = new Map(salesArchive.map(m => [m.id, m]));
+    for (const m of plan.archive) byMonth.set(m.id, m);
+    setSalesArchive([...byMonth.values()].sort((a, b) => a.id.localeCompare(b.id)));
+  };
+  const aroniumPanel = (
+    <AroniumImportPanel
+      lang={lang}
+      exchangeRate={settings.exchangeRate}
+      current={{ products, categories, customers, suppliers, invoices, purchases: purchaseInvoices }}
+      onApply={applyAroniumImport}
       showToast={showToast}
     />
   );
@@ -1563,6 +1599,7 @@ export default function App() {
                   onPrintReport={setPrintReportType}
                 />
               )}
+              {(currentUser.role === 'admin' || currentUser.role === 'accountant') && <SalesArchivePanel archive={salesArchive} lang={lang} />}
             </div>
           )}
 
@@ -1646,6 +1683,7 @@ export default function App() {
                   onSaveSettings={handleUpdateGeneralSettings}
                   onRecalculatePrices={handleRecalculatePricesWithMargin}
                   displayPanel={displayAccountPanel}
+                  importPanel={isPhoneShop ? undefined : aroniumPanel}
                   classicSizes={isPhoneShop ? React.cloneElement(displayAccountPanel, { part: 'sizes' }) : undefined}
                   printerHardware={printerHardware}
                   spooler={{ activePrintJobs, setActivePrintJobs, addPrintJob }}
